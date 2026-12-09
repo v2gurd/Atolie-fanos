@@ -1,0 +1,86 @@
+<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>پنل مدیریت | آتلیه فانوس</title><link rel="stylesheet" href="style.css?v=7"><script src="lib.js" defer></script><meta name="robots" content="noindex">
+<style>
+.admin-wrap{max-width:1250px;margin:auto}.admin-card{background:linear-gradient(145deg,#171a21,#101217);border:1px solid var(--bd);border-radius:16px;padding:18px;margin:12px 0}.admin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.admin-grid .w{grid-column:1/-1}.subtle{color:var(--mu);font-size:12px}.booking-admin{border:1px solid var(--bd);border-radius:16px;padding:18px;margin:14px 0;background:#11151d}.booking-admin.priority{border-color:#39b88b;box-shadow:0 0 0 1px #39b88b22}.receipt-link{display:inline-block;margin:5px}.admin-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.admin-actions input{max-width:250px}.admin-actions select{max-width:240px}.code-list{background:#090c12;border-radius:10px;padding:10px;margin:8px 0;word-break:break-word}
+@media(max-width:650px){.admin-grid{grid-template-columns:1fr}.admin-grid .w{grid-column:auto}.admin-card,.booking-admin{padding:13px}.admin-actions>*{width:100%;max-width:none!important}}
+</style></head><body>
+<nav><b>پنل مدیریت آتلیه فانوس</b><a href="index.html">مشاهده سایت</a><a href="profile.html">پروفایل مشتری</a><button id="out" style="display:none">خروج</button></nav>
+<section class="admin-wrap"><div id="lbox" style="display:none"><form id="lf" style="max-width:400px;margin:auto"><div class="w"><b id="lt">ورود مدیر</b></div><label class="w">ایمیل<input name="email" type="email" required dir="ltr"></label><label class="w">رمز عبور<input name="pass" type="password" minlength="6" required dir="ltr"></label><div class="w"><button class="btn" data-m="in">ورود</button> <button class="btn o" data-m="up" id="upb">ساخت حساب مدیر</button></div></form></div>
+<div id="nobox" style="display:none" class="admin-card"><p id="nomsg"></p><button class="btn" id="claim" style="display:none">ثبت من به‌عنوان مدیر استودیو</button></div>
+<div id="panel" style="display:none"><div class="tabs" id="tabs"></div><div id="adm"></div></div></section><div id="msg"></div>
+<script>
+const SB_URL='https://yhjwttinwgsekgbmdijw.supabase.co',SB_KEY='sb_publishable_KbGaMcx2t7kndWIx27giag_LYsKjtVc';
+let sb,fb,me=null,tab='cfg',editId=null;
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fa=n=>Number(n||0).toLocaleString('fa-IR');
+const S={cfg:{},portfolio:[],presets:[],courses:[],bookings:[],closed_dates:[]};
+const DEF={tag:'هر قاب، یک روایت ماندگار؛ عکاسی، فروش پریست و آموزش عکاسی و ادیت.',about:'آتلیه فانوس با نگاه دقیق به نور، رنگ و جزئیات، لحظه‌های شما را ثبت می‌کند.',phone:'',insta:'',addr:'',locs:'آتلیه مرکزی | داخل آتلیه\nباغ و فضای سبز | عکاسی در طبیعت',cards:'',price_per_photo:0,deposit_amount:0,location_url:'',location_google:'',location_neshan:'',location_balad:''};
+const F={portfolio:[['title','عنوان'],['cat','دسته'],['img','تصویر']],presets:[['title','عنوان'],['price','قیمت تومان'],['descr','توضیح'],['img','تصویر']],courses:[['title','عنوان'],['price','شهریه تومان'],['dur','مدت'],['descr','توضیح'],['img','تصویر']]};
+const T={cfg:'تنظیمات و پرداخت',portfolio:'نمونه‌کارها',presets:'پریست‌ها',courses:'دوره‌ها',bookings:'رزروها و تحویل',closed_dates:'تعطیلی آتلیه'};
+const cfg=()=>Object.assign({},DEF,S.cfg);
+function toast(t){const m=$('#msg');m.textContent=t;m.style.display='block';setTimeout(()=>m.style.display='none',3500)}
+async function load(k){if(k==='cfg'){const{data,error}=await fb('site_config').select('data').eq('id',1).maybeSingle();if(error)throw error;S.cfg=data?.data||{}}
+else if(k==='closed_dates'){const{data,error}=await fb('closed_dates').select('*').order('closed_date');if(error)throw error;S.closed_dates=data||[]}
+else{const{data,error}=await fb(k).select('*').order('created_at',{ascending:false});if(error)throw error;S[k]=data||[]}}
+async function uploadPublic(file,folder){const path=folder+'/'+Date.now()+'-'+file.name.replace(/[^a-z0-9._-]/gi,'_');const{error}=await sb.storage.from('fanos-media').upload(path,file);if(error)throw error;return sb.storage.from('fanos-media').getPublicUrl(path).data.publicUrl}
+async function signed(path){const{data,error}=await sb.storage.from('fanos-private').createSignedUrl(path,3600);if(error)throw error;return data.signedUrl}
+function field(name,label,value='',type='text',wide=false){if(name==='img')return `<label class="w">${label}<input name="img" value="${esc(value)}" placeholder="لینک تصویر یا آپلود فایل"><input type="file" accept="image/*" data-imgup></label>`;return `<label ${wide?'class="w"':''}>${label}<input name="${name}" type="${type}" value="${esc(value)}"></label>`}
+function render(){
+ $('#tabs').innerHTML=Object.keys(T).map(k=>`<button class="btn ${tab===k?'on':''}" data-tab="${k}">${T[k]}</button>`).join('');
+ const a=$('#adm');
+ if(tab==='cfg'){const c=cfg();a.innerHTML=`<form id="cfgForm" class="admin-grid">
+ ${field('tag','شعار سایت',c.tag,'text',true)}<label class="w">درباره آتلیه<textarea name="about" rows="3">${esc(c.about)}</textarea></label>
+ ${field('phone','تلفن',c.phone)}${field('insta','اینستاگرام',c.insta)}${field('addr','آدرس',c.addr,'text',true)}
+ ${field('price_per_photo','قیمت هر عکس (تومان)',c.price_per_photo,'number')}${field('deposit_amount','مبلغ بیعانه (تومان)',c.deposit_amount,'number')}
+ <label class="w">شماره کارت‌ها (هر خط: عنوان کارت | شماره ۱۶ رقمی | نام صاحب کارت)<textarea name="cards" rows="4" placeholder="کارت اصلی | 6037... | نام صاحب کارت">${esc(c.cards)}</textarea></label>
+ <label class="w">لوکیشن‌ها (هر خط: نام | توضیح | لینک اختصاصی همان لوکیشن)<textarea name="locs" rows="4">${esc(c.locs)}</textarea></label>
+ ${field('location_url','لینک عمومی لوکیشن آتلیه',c.location_url,'url',true)}
+ ${field('location_google','لینک Google Maps',c.location_google,'url',true)}
+ ${field('location_neshan','لینک نشان',c.location_neshan,'url',true)}
+ ${field('location_balad','لینک بلد',c.location_balad,'url',true)}
+ <div class="w"><button class="btn">ذخیره تنظیمات</button></div></form><div class="admin-card"><b>راهنما</b><p class="subtle">برای هر کارت یک خط وارد کن. مشتری هنگام پرداخت، یکی از کارت‌ها را انتخاب می‌کند. قیمت هر عکس و مبلغ بیعانه در صفحه رزرو نمایش داده می‌شود. برای نقشه، لینک هر برنامه را جداگانه وارد کن تا مشتری هنگام لمس لوکیشن، برنامه دلخواهش را انتخاب کند.</p></div>`;return}
+ if(tab==='closed_dates'){a.innerHTML=`<div class="admin-card"><h2>بستن روزهای تعطیل</h2><form id="closedForm" class="admin-grid"><label>تاریخ تعطیلی<input name="closed_date" type="date" required></label><label>توضیح (اختیاری)<input name="note" placeholder="مثلاً عدم حضور در آتلیه"></label><div class="w"><button class="btn">ثبت تعطیلی و بستن رزرو</button></div></form></div>${S.closed_dates.map(x=>`<div class="row"><div><b>${esc(x.closed_date)}</b><small>${esc(x.note||'تعطیلی آتلیه')}</small></div><button class="btn r s" data-delclosed="${x.id}">حذف تعطیلی</button></div>`).join('')||'<p>هنوز روزی بسته نشده است.</p>'}`;return}
+ if(F[tab]){const rows=S[tab],cur=rows.find(x=>x.id===editId)||{};a.innerHTML=`<form id="itemForm" class="admin-grid">${F[tab].map(f=>field(f[0],f[1],cur[f[0]]??'',f[0]==='price'?'number':'text',f[0]==='descr'||f[0]==='img')).join('')}<div class="w"><button class="btn">${editId?'ذخیره تغییرات':'افزودن مورد'}</button>${editId?' <button class="btn o" type="button" id="cancelEdit">انصراف</button>':''}</div></form>${rows.map(x=>`<div class="row"><div><b>${esc(x.title)}</b><small>${esc(x.cat||x.descr||'')}</small></div><div><button class="btn s o" data-edit="${x.id}">ویرایش</button> <button class="btn s r" data-delete="${x.id}">حذف</button></div></div>`).join('')}`;return}
+ if(tab==='bookings'){renderBookings();return}
+}
+async function renderBookings(){const a=$('#adm');a.innerHTML='<p>در حال دریافت رزروها...</p>';
+ const{data:bs,error}=await fb('bookings').select('*').order('deposit_paid',{ascending:false}).order('created_at',{ascending:true});if(error){a.textContent=error.message;return}
+ S.bookings=bs||[];let html=`<div class="admin-card"><b>اولویت نمایش با مشتریانی است که بیعانه یا تسویه‌شان تایید شده باشد.</b><p class="subtle">بعد از دریافت کدهای عکس، زمان تحویل را تعیین کن. برای تحویل، عکس‌ها را در همین کارت آپلود کن تا در پروفایل همان مشتری قرار بگیرند.</p></div>`;
+ for(const b of S.bookings){
+  const[{data:ps},{data:cs},{data:gs}]=await Promise.all([fb('booking_payments').select('*').eq('booking_id',b.id).order('created_at',{ascending:false}),fb('booking_codes').select('*').eq('booking_id',b.id).order('created_at',{ascending:false}),fb('galleries').select('*').eq('booking_id',b.id).order('created_at',{ascending:false})]);
+  let phtml='';for(const p of(ps||[])){let url='';try{url=await signed(p.receipt_path)}catch(e){}phtml+=`<div class="row"><div>${esc(p.payment_type)} · ${fa(p.amount)} تومان <span class="tag">${esc(p.status)}</span>${url?` <a class="receipt-link" href="${esc(url)}" target="_blank" rel="noopener">مشاهده رسید</a>`:''}</div><div class="admin-actions"><button class="btn s" data-pay="${p.id}" data-book="${b.id}" data-paystatus="تایید شد">تایید رسید</button><button class="btn s r" data-pay="${p.id}" data-paystatus="رد شد">رد رسید</button></div></div>`}
+  const chtml=(cs||[]).map(c=>`<div class="code-list"><b>کدهای ارسالی مشتری:</b><br>${esc(c.codes)}<small class="subtle"> · ${new Date(c.created_at).toLocaleString('fa-IR')}</small></div>`).join('')||'<p class="subtle">کدی از طرف مشتری ارسال نشده است.</p>';
+  const eta=b.delivery_eta?new Date(b.delivery_eta).toISOString().slice(0,16):'';
+  html+=`<article class="booking-admin ${b.deposit_paid?'priority':''}"><div class="row"><div><b>${esc(b.name)}</b> · ${esc(b.phone)}<small>${esc(b.loc)} | ${esc(b.date)} ساعت ${esc(b.time)} | ${esc(b.kind)} | ${fa(b.photo_count)} عکس</small></div><span class="tag">${b.deposit_paid?'پرداخت تایید شده · اولویت‌دار':esc(b.status)}</span></div>
+  <p>مبلغ کل: ${fa(b.total_amount)} تومان · انتخاب پرداخت: ${esc(b.payment_preference||'نامشخص')} · تحویل: ${esc(b.delivery_status||'در انتظار')}</p><h4>رسیدهای پرداخت</h4>${phtml||'<p class="subtle">رسیدی ارسال نشده است.</p>'}
+  <h4>کدهای عکس مشتری</h4>${chtml}
+  <div class="admin-card"><h4>تعیین زمان تحویل</h4><div class="admin-actions"><input type="datetime-local" value="${eta}" data-eta="${b.id}"><button class="btn s" data-saveeta="${b.id}">ذخیره زمان تحویل</button><select data-delivery="${b.id}"><option ${b.delivery_status==='در انتظار انجام عکاسی'?'selected':''}>در انتظار انجام عکاسی</option><option ${b.delivery_status==='عکاسی انجام شد'?'selected':''}>عکاسی انجام شد</option><option ${b.delivery_status==='در حال ادیت'?'selected':''}>در حال ادیت</option><option ${b.delivery_status==='عکس‌ها آماده تحویل'?'selected':''}>عکس‌ها آماده تحویل</option><option ${b.delivery_status==='عکس‌ها تحویل داده شد'?'selected':''}>عکس‌ها تحویل داده شد</option></select><button class="btn s o" data-savedelivery="${b.id}">ثبت وضعیت</button></div></div>
+  <div class="admin-card"><h4>آپلود عکس‌های نهایی برای پروفایل مشتری</h4><div class="admin-actions"><input type="file" accept="image/*" multiple data-gallery="${b.id}"><button class="btn s" data-uploadgallery="${b.id}">آپلود عکس‌ها</button></div><p class="subtle">${(gs||[]).length} فایل در گالری مشتری</p></div>
+  </article>`;
+ }
+ a.innerHTML=html+'<p class="subtle">لینک‌های دانلود برای هر مشتری خصوصی هستند و فقط با حساب خودش باز می‌شوند.</p>';
+}
+function show(id){['lbox','nobox','panel'].forEach(x=>$('#'+x).style.display=x===id?'':'none')}
+$('#tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;editId=null;load(tab==='cfg'?'cfg':tab==='closed_dates'?'closed_dates':tab).then(render).catch(x=>toast(x.message))};
+$('#adm').addEventListener('submit',async e=>{e.preventDefault();try{
+ if(e.target.id==='cfgForm'){const d=Object.fromEntries(new FormData(e.target));d.price_per_photo=Number(d.price_per_photo)||0;d.deposit_amount=Number(d.deposit_amount)||0;const{error}=await fb('site_config').upsert({id:1,data:d});if(error)throw error;S.cfg=d;toast('تنظیمات ذخیره شد');render()}
+ if(e.target.id==='itemForm'){const d=Object.fromEntries(new FormData(e.target));if(d.price!==undefined)d.price=Number(d.price)||0;let r=editId?await fb(tab).update(d).eq('id',editId):await fb(tab).insert(d);if(r.error)throw r.error;editId=null;await load(tab);toast('ذخیره شد');render()}
+ if(e.target.id==='closedForm'){const d=Object.fromEntries(new FormData(e.target));const{error}=await fb('closed_dates').insert(d);if(error)throw error;await load('closed_dates');toast('این تاریخ برای رزرو بسته شد');render()}
+ }catch(x){toast('خطا: '+(x.message||''))}});
+$('#adm').addEventListener('change',async e=>{if(!e.target.matches('[data-imgup]'))return;const file=e.target.files?.[0],form=e.target.closest('form');if(!file||!form)return;try{const url=await uploadPublic(file,tab);form.elements.img.value=url;toast('تصویر آپلود شد')}catch(x){toast('آپلود تصویر ناموفق بود: '+x.message)}});
+$('#adm').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;try{
+ if(t.dataset.edit){editId=t.dataset.edit;render();return}
+ if(t.id==='cancelEdit'){editId=null;render();return}
+ if(t.dataset.delete){if(confirm('این مورد حذف شود؟')){const{error}=await fb(tab).delete().eq('id',t.dataset.delete);if(error)throw error;await load(tab);render()}return}
+ if(t.dataset.delclosed){if(confirm('این روز دوباره برای رزرو باز شود؟')){const{error}=await fb('closed_dates').delete().eq('id',t.dataset.delclosed);if(error)throw error;await load('closed_dates');render()}return}
+ if(t.dataset.pay){const ok=t.dataset.paystatus==='تایید شد';const{error}=await fb('booking_payments').update({status:t.dataset.paystatus}).eq('id',t.dataset.pay);if(error)throw error;if(ok){const{error:e2}=await fb('bookings').update({deposit_paid:true,status:'بیعانه تایید شد'}).eq('id',t.dataset.book);if(e2)throw e2}toast(ok?'پرداخت تایید شد؛ رزرو اولویت‌دار شد.':'رسید رد شد.');renderBookings();return}
+ if(t.dataset.saveeta){const input=$(`[data-eta="${t.dataset.saveeta}"]`);const val=input.value?new Date(input.value).toISOString():null;const{error}=await fb('bookings').update({delivery_eta:val}).eq('id',t.dataset.saveeta);if(error)throw error;toast('زمان تحویل ذخیره شد؛ در پروفایل مشتری نمایش داده می‌شود.');return}
+ if(t.dataset.savedelivery){const val=$(`[data-delivery="${t.dataset.savedelivery}"]`).value;const{error}=await fb('bookings').update({delivery_status:val,status:val}).eq('id',t.dataset.savedelivery);if(error)throw error;toast('وضعیت تحویل به‌روزرسانی شد.');return}
+ if(t.dataset.uploadgallery){const input=$(`[data-gallery="${t.dataset.uploadgallery}"]`),files=[...input.files];if(!files.length)return toast('ابتدا عکس‌ها را انتخاب کن');const b=S.bookings.find(x=>x.id===t.dataset.uploadgallery);for(const file of files){const safe=file.name.replace(/[^a-z0-9._-]/gi,'_');const path=`${b.user_id}/${b.id}/${Date.now()}-${safe}`;const{error:upErr}=await sb.storage.from('fanos-private').upload(path,file,{contentType:file.type,upsert:false});if(upErr)throw upErr;const{error:dbErr}=await fb('galleries').insert({booking_id:b.id,user_id:b.user_id,path,filename:file.name});if(dbErr)throw dbErr}const{error}=await fb('bookings').update({delivery_status:'عکس‌ها آماده تحویل',status:'عکس‌ها آماده تحویل'}).eq('id',b.id);if(error)throw error;toast('عکس‌ها در پروفایل مشتری قرار گرفتند.');renderBookings();return}
+ }catch(x){toast('خطا: '+(x.message||''))}});
+async function gate(){try{const{data:{session},error}=await sb.auth.getSession();if(error)throw error;me=session?.user||null;$('#out').style.display=me?'':'none';if(!me){const{data:h}=await sb.rpc('fanos_has_admin');$('#upb').style.display=h?'none':'';$('#lt').textContent=h?'ورود مدیر':'ورود / ساخت حساب مدیر';return show('lbox')}
+ const{data:p,error:pe}=await fb('profiles').select('is_admin').eq('id',me.id).maybeSingle();if(pe)throw pe;if(p?.is_admin){show('panel');await load('cfg');render();return}
+ const{data:h}=await sb.rpc('fanos_has_admin');show('nobox');$('#claim').style.display=h?'none':'';$('#nomsg').textContent=h?'این حساب دسترسی مدیریت ندارد.':'هنوز مدیری ثبت نشده است.'}catch(x){toast('خطا در بررسی حساب: '+x.message)}}
+$('#lf').onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target)),mode=e.submitter?.dataset.m||'in';try{const r=mode==='up'?await sb.auth.signUp({email:d.email,password:d.pass}):await sb.auth.signInWithPassword({email:d.email,password:d.pass});if(r.error)throw r.error;if(mode==='up'&&!r.data.session){toast('حساب ساخته شد؛ ایمیل تایید را بررسی کن.')}else await gate()}catch(x){toast('ورود ناموفق: '+x.message)}};
+$('#out').onclick=()=>sb.auth.signOut();
+$('#claim').onclick=async()=>{const{data,error}=await sb.rpc('fanos_claim_admin');if(error)toast(error.message);else if(data)gate();else toast('مدیر قبلاً ثبت شده است')};
+window.addEventListener('DOMContentLoaded',async()=>{if(!(await loadLib()))return toast('اتصال به سرور برقرار نشد');sb=supabase.createClient(SB_URL,SB_KEY);fb=n=>sb.from('fanos_'+n);sb.auth.onAuthStateChange(()=>gate());gate()});
+</script></body></html>

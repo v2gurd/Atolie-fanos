@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>رزرو عکاسی | آتلیه فانوس</title><link rel="stylesheet" href="style.css?v=7">
+<script src="lib.js" defer></script><script src="app.js" defer></script>
+<style>
+.booking-wrap{max-width:950px;margin:auto}.booking-card{background:linear-gradient(145deg,#171a21,#101217);border:1px solid var(--bd);border-radius:20px;padding:24px;margin:18px 0}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.form-grid .full{grid-column:1/-1}
+.calendar{border:1px solid var(--bd);border-radius:15px;padding:14px;background:#0b0d12}.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.cal-head button{border:1px solid var(--bd);background:#151923;color:white;border-radius:9px;padding:7px 12px}.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.cal-grid span,.cal-grid button{min-height:39px;display:grid;place-items:center;border:0;border-radius:9px;font:inherit;font-size:13px}.cal-grid span{color:var(--mu)}.cal-grid button{background:#171c26;color:white;cursor:pointer}.cal-grid button:hover,.cal-grid button.selected{background:var(--blue)}.cal-grid button:disabled{opacity:.22;cursor:not-allowed;text-decoration:line-through}
+.choice-row{display:flex;gap:12px;flex-wrap:wrap}.choice{display:flex;gap:8px;align-items:center;background:#0b0d12;border:1px solid var(--bd);border-radius:12px;padding:12px;cursor:pointer}.choice input{width:auto}.map-modal{display:none;position:fixed;inset:0;background:#030509d9;z-index:90;align-items:center;justify-content:center;padding:18px}.map-modal .booking-card{width:min(420px,100%);margin:0}.map-links{display:grid;gap:9px}.map-links a{display:block;text-decoration:none}
+#paymentPanel{display:none}.muted-box{border:1px solid var(--bd);background:#10141c;border-radius:13px;padding:14px;color:#c5cbd6}
+@media(max-width:600px){.form-grid{grid-template-columns:1fr}.form-grid .full{grid-column:auto}.booking-card{padding:16px}.cal-grid span,.cal-grid button{min-height:35px;font-size:12px}}
+</style></head>
+<body>
+<header class="top"><span class="eyebrow">BOOK YOUR SESSION</span><h1>رزرو وقت عکاسی</h1><p>لوکیشن، تاریخ، ساعت و تعداد عکس‌ها را انتخاب کنید. پس از ثبت درخواست، می‌توانید بیعانه یا مبلغ کامل را کارت‌به‌کارت کنید و رسید را همین‌جا بفرستید.</p></header>
+<section class="booking-wrap">
+  <div class="section-head"><div><div class="eyebrow">LOCATIONS</div><h2>انتخاب <span class="accent">لوکیشن</span></h2></div></div>
+  <div class="grid" id="locationCards"></div>
+  <div class="booking-card">
+    <h2>اطلاعات <span class="accent">رزرو</span></h2>
+    <form id="bookingForm" class="form-grid">
+      <label>نام و نام خانوادگی<input name="name" required maxlength="100"></label>
+      <label>شماره تماس<input name="phone" type="tel" required maxlength="25" placeholder="09..."></label>
+      <label>لوکیشن عکاسی<select name="loc" id="locSelect" required></select></label>
+      <label>نوع عکاسی<select name="kind"><option>پرتره</option><option>خانوادگی</option><option>عروس و داماد</option><option>کودک و نوزاد</option><option>محصول / تبلیغاتی</option><option>فضای باز</option><option>سایر</option></select></label>
+      <div class="full"><label>تاریخ عکاسی (تقویم شمسی)</label><div class="calendar"><div class="cal-head"><button type="button" id="prevMonth">ماه قبل</button><b id="calTitle"></b><button type="button" id="nextMonth">ماه بعد</button></div><div class="cal-grid" id="calGrid"></div></div><input type="hidden" name="date" id="dateValue" required><small id="dateHint" class="muted">تاریخ را از تقویم انتخاب کنید.</small></div>
+      <label>ساعت عکاسی<select name="time" id="timeSelect" required></select></label>
+      <label>تعداد عکس درخواستی<input name="photo_count" type="number" min="1" max="200" value="5" required></label>
+      <label class="full">توضیحات<textarea name="note" rows="3" maxlength="1000" placeholder="توضیحات یا درخواست خاص..."></textarea></label>
+      <div class="full"><div class="muted-box" id="priceInfo">هزینه و مبلغ بیعانه پس از بارگذاری تنظیمات آتلیه نمایش داده می‌شود.</div></div>
+      <div class="full"><button class="btn" type="submit">ثبت درخواست رزرو</button></div>
+    </form>
+  </div>
+  <div class="booking-card" id="paymentPanel">
+    <h2>پرداخت <span class="accent">رزرو</span></h2>
+    <p id="paymentIntro"></p>
+    <form id="paymentForm" class="form-grid">
+      <div class="full"><label>روش پرداخت</label><div class="choice-row">
+        <label class="choice"><input type="radio" name="payment_type" value="بیعانه" checked> پرداخت بیعانه</label>
+        <label class="choice"><input type="radio" name="payment_type" value="تسویه کامل"> پرداخت کامل</label>
+      </div></div>
+      <label class="full">انتخاب شماره کارت<select name="card_label" id="cardSelect" required></select></label>
+      <div class="full muted-box" id="cardDetails"></div>
+      <div class="full"><b id="amountDue"></b></div>
+      <label class="full">آپلود تصویر رسید پرداخت<input name="receipt" type="file" accept="image/*,application/pdf" required></label>
+      <div class="full"><button class="btn">ارسال رسید برای بررسی</button></div>
+    </form>
+  </div>
+  <div class="booking-card" id="nextSteps" style="display:none"><b>درخواستت ثبت شد.</b><p>وضعیت پرداخت و زمان تحویل را از بخش پروفایل پیگیری کن.</p><a class="btn" href="profile.html">رفتن به پروفایل</a></div>
+</section>
+<div class="map-modal" id="mapModal"><div class="booking-card"><h3 id="mapTitle">انتخاب برنامه نقشه</h3><div class="map-links" id="mapLinks"></div><button class="btn o" type="button" id="mapClose" style="margin-top:12px">بستن</button></div></div>
+<script>
+const JFMT=new Intl.DateTimeFormat('en-US-u-ca-persian-nu-latn',{year:'numeric',month:'numeric',day:'numeric'});
+const JMONTH=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+const WD=['شنبه','یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه'];
+const jparts=d=>{const p=Object.fromEntries(JFMT.formatToParts(d).map(x=>[x.type,x.value]));return {y:+p.year,m:+p.month,day:+p.day}};
+const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+const fromIso=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d,12)};
+let year=jparts(new Date()).y,month=jparts(new Date()).m,closed=new Set(),cfgNow={},bookingId=null,bookingTotal=0,depositAmount=0,pricePerPhoto=0,selectedLocLink='';
+function monthDates(y,m){const out=[];let d=new Date(y+621,0,1,12);for(let i=0;i<430;i++){const p=jparts(d);if(p.y===y&&p.m===m)out.push(new Date(d));d.setDate(d.getDate()+1)}return out}
+function renderCalendar(){const dates=monthDates(year,month);document.getElementById('calTitle').textContent=JMONTH[month-1]+' '+year;const g=document.getElementById('calGrid');g.innerHTML=WD.map(x=>'<span>'+x+'</span>').join('');const offset=(dates[0].getDay()+1)%7;for(let i=0;i<offset;i++)g.insertAdjacentHTML('beforeend','<span></span>');const today=iso(new Date());for(const d of dates){const v=iso(d),p=jparts(d),b=document.createElement('button');b.type='button';b.textContent=p.day;b.disabled=v<today||closed.has(v);b.dataset.date=v;if(document.getElementById('dateValue').value===v)b.classList.add('selected');b.title=closed.has(v)?'آتلیه در این تاریخ تعطیل است':'';b.onclick=()=>{document.getElementById('dateValue').value=v;document.getElementById('dateHint').textContent='تاریخ انتخاب‌شده: '+p.day+' '+JMONTH[p.m-1]+' '+p.y+' ('+v+')';renderCalendar()};g.appendChild(b)}}
+document.getElementById('prevMonth').onclick=()=>{month--;if(month<1){month=12;year--}renderCalendar()};
+document.getElementById('nextMonth').onclick=()=>{month++;if(month>12){month=1;year++}renderCalendar()};
+function mapChooser(title,links){const items=[['Google Maps',links.google||links.main],['نشان',links.neshan],['بلد',links.balad]].filter(x=>x[1]);document.getElementById('mapTitle').textContent=title;document.getElementById('mapLinks').innerHTML=items.map(x=>`<a class="btn o" href="${esc(x[1])}" target="_blank" rel="noopener">${esc(x[0])}</a>`).join('')||'<p>لینک نقشه هنوز توسط آتلیه ثبت نشده است.</p>';document.getElementById('mapModal').style.display='flex'}
+document.getElementById('mapClose').onclick=()=>document.getElementById('mapModal').style.display='none';
+window.addEventListener('DOMContentLoaded',()=>init([],async()=>{
+ cfgNow=cfg();
+ const lines=(cfgNow.locs||'آتلیه | داخل استودیو').split('\n').filter(x=>x.trim()).map(x=>x.split('|').map(y=>y.trim()));
+ document.getElementById('locSelect').innerHTML=lines.map((l,i)=>`<option value="${i}">${esc(l[0])}</option>`).join('');
+ document.getElementById('locationCards').innerHTML=lines.map((l,i)=>`<div class="card"><div class="b"><span class="e">LOCATION ${i+1}</span><h3>${esc(l[0])}</h3><p>${esc(l[1]||'')}</p><button class="btn o" type="button" data-maploc="${i}">مشاهده لوکیشن</button></div></div>`).join('');
+ document.getElementById('locationCards').addEventListener('click',e=>{const b=e.target.closest('[data-maploc]');if(!b)return;const l=lines[+b.dataset.maploc];mapChooser(l[0],{main:l[2]||cfgNow.location_url,google:cfgNow.location_google,neshan:cfgNow.location_neshan,balad:cfgNow.location_balad})});
+ const t=document.getElementById('timeSelect');t.innerHTML='<option value="">انتخاب ساعت</option>'+Array.from({length:25},(_,i)=>{const mins=9*60+i*30;if(mins>21*60)return '';return `<option>${String(Math.floor(mins/60)).padStart(2,'0')}:${String(mins%60).padStart(2,'0')}</option>`}).join('');
+ pricePerPhoto=Number(cfgNow.price_per_photo||0);depositAmount=Number(cfgNow.deposit_amount||0);
+ document.getElementById('priceInfo').textContent=pricePerPhoto>0?`هزینه هر عکس: ${pricePerPhoto.toLocaleString('fa-IR')} تومان · بیعانه رزرو: ${depositAmount.toLocaleString('fa-IR')} تومان`:'قیمت هر عکس هنوز توسط آتلیه تنظیم نشده است.';
+ const{data:off}=await fb('closed_dates').select('closed_date');closed=new Set((off||[]).map(x=>x.closed_date));renderCalendar();
+}));
+document.getElementById('bookingForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(needLogin())return;
+ const f=e.currentTarget,d=Object.fromEntries(new FormData(f)),count=Math.max(1,Math.min(200,Number(d.photo_count)||1));
+ if(!d.date)return toast('تاریخ را از تقویم انتخاب کن');if(closed.has(d.date))return toast('این تاریخ توسط آتلیه بسته شده است');
+ if(pricePerPhoto<=0||depositAmount<=0)return toast('ابتدا باید قیمت هر عکس و مبلغ بیعانه توسط آتلیه مشخص شود');
+ const total=count*pricePerPhoto;bookingTotal=total;
+ const locs=(cfgNow.locs||'').split('\n').filter(Boolean).map(x=>x.split('|').map(y=>y.trim()));
+ const loc=locs[Number(d.loc)]?.[0]||d.loc;
+ try{const{data,error}=await fb('bookings').insert({user_id:me.id,name:d.name,phone:d.phone,loc,kind:d.kind,date:d.date,time:d.time,photo_count:count,total_amount:total,note:d.note,status:'در انتظار پرداخت',payment_preference:'در انتظار انتخاب',delivery_status:'در انتظار انجام عکاسی'}).select().single();if(error)throw error;
+ bookingId=data.id;document.getElementById('bookingForm').style.display='none';document.getElementById('paymentPanel').style.display='block';document.getElementById('paymentIntro').textContent=`رزرو ${loc} برای ${d.date} ساعت ${d.time} ثبت شد. حالا بیعانه یا تسویه کامل را انتخاب و رسید را ارسال کن.`;
+ const cards=(cfgNow.cards||'').split('\n').filter(Boolean).map(x=>x.split('|').map(y=>y.trim())).filter(x=>x.length>=3);
+ document.getElementById('cardSelect').innerHTML=cards.map((c,i)=>`<option value="${esc(c[0]+' | '+c[1]+' | '+c[2])}">${esc(c[0])}</option>`).join('');
+ if(!cards.length)document.getElementById('cardSelect').innerHTML='<option value="">شماره کارت هنوز ثبت نشده</option>';
+ const updateCard=()=>{const c=cards[document.getElementById('cardSelect').selectedIndex];document.getElementById('cardDetails').textContent=c?`شماره کارت: ${c[1]} · به نام: ${c[2]}`:'اطلاعات کارت در پنل مدیریت تکمیل نشده است.'};document.getElementById('cardSelect').onchange=updateCard;updateCard();
+ const updateAmount=()=>{const type=document.querySelector('[name=payment_type]:checked').value;const amount=type==='تسویه کامل'?total:Math.min(depositAmount,total);document.getElementById('amountDue').textContent='مبلغ قابل واریز: '+amount.toLocaleString('fa-IR')+' تومان';document.getElementById('paymentForm').dataset.amount=amount};document.querySelectorAll('[name=payment_type]').forEach(x=>x.onchange=updateAmount);updateAmount();
+ document.getElementById('paymentPanel').scrollIntoView({behavior:'smooth'});
+ }catch(x){toast('ثبت رزرو انجام نشد: '+(x.message||'خطای سرور'))}
+});
+document.getElementById('paymentForm').addEventListener('submit',async e=>{
+ e.preventDefault();const f=e.currentTarget,d=Object.fromEntries(new FormData(f)),file=f.receipt.files[0];if(!bookingId)return;
+ if(!d.card_label||!file)return toast('شماره کارت و تصویر رسید را انتخاب کن');
+ try{const ext=(file.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,'');const path=`${me.id}/receipts/${bookingId}-${Date.now()}.${ext}`;const up=await sb.storage.from('fanos-private').upload(path,file,{contentType:file.type,upsert:false});if(up.error)throw up.error;
+ const amount=Number(f.dataset.amount);const{error}=await fb('booking_payments').insert({booking_id:bookingId,user_id:me.id,amount,payment_type:d.payment_type,card_label:d.card_label,receipt_path:path,status:'در انتظار بررسی'});if(error)throw error;
+ document.getElementById('paymentPanel').style.display='none';document.getElementById('nextSteps').style.display='block';toast('رسید با موفقیت ارسال شد. پس از بررسی آتلیه وضعیت رزرو در پروفایلت به‌روزرسانی می‌شود.');
+ }catch(x){toast('ارسال رسید ناموفق بود: '+(x.message||'خطای سرور'))}
+});
+</script></body></html>

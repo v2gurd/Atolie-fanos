@@ -1,0 +1,40 @@
+<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>پروفایل مشتری | آتلیه فانوس</title><link rel="stylesheet" href="style.css?v=7"><script src="lib.js" defer></script>
+<style>.profile-wrap{max-width:1000px;margin:auto}.profile-card{background:linear-gradient(145deg,#171a21,#101217);border:1px solid var(--bd);border-radius:18px;padding:20px;margin:14px 0}.status{display:inline-block;padding:4px 11px;border-radius:20px;background:#477fff22;color:#9bbaff;font-size:12px}.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.photo-item{background:#0b0d12;border:1px solid var(--bd);padding:10px;border-radius:12px}.photo-item img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}.profile-card form{margin-top:12px}.login-box{max-width:450px;margin:40px auto}.muted{color:var(--mu)}@media(max-width:600px){.profile-card{padding:14px}}</style></head><body>
+<nav><a class="lg" href="index.html">آتلیه فانوس</a><a href="index.html">خانه</a><a href="book.html">رزرو</a><a href="portfolio.html">نمونه‌کارها</a><a href="admin.html">مدیریت</a></nav>
+<header class="top"><span class="eyebrow">CLIENT AREA</span><h1>پروفایل مشتری</h1><p>وضعیت رزرو، پرداخت، کدهای انتخاب عکس و فایل‌های تحویلی را از اینجا پیگیری کن.</p></header>
+<section class="profile-wrap"><div id="authBox" class="profile-card login-box" style="display:none"><h2>ورود به حساب</h2><form id="loginForm"><label>ایمیل<input type="email" name="email" required dir="ltr"></label><label>رمز عبور<input type="password" name="password" required dir="ltr"></label><button class="btn">ورود</button></form><p class="muted">برای ثبت رزرو و مشاهده عکس‌ها باید با همان حسابی وارد شوی که رزرو را ثبت کرده‌ای.</p></div><div id="profileContent"></div></section><div id="msg"></div>
+<script>
+const SB_URL='https://yhjwttinwgsekgbmdijw.supabase.co',SB_KEY='sb_publishable_KbGaMcx2t7kndWIx27giag_LYsKjtVc';
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fa=n=>Number(n||0).toLocaleString('fa-IR');
+let sb,fb,user=null;
+function toast(t){const m=$('#msg');m.textContent=t;m.style.display='block';setTimeout(()=>m.style.display='none',3000)}
+function statusLabel(s){return s||'در انتظار بررسی'}
+async function render(){if(!user){$('#authBox').style.display='block';$('#profileContent').innerHTML='';return}
+$('#authBox').style.display='none';$('#profileContent').innerHTML='<p>در حال بارگذاری اطلاعات...</p>';
+const{data:bookings,error}=await fb('bookings').select('*').eq('user_id',user.id).order('created_at',{ascending:false});if(error){$('#profileContent').textContent='خطا در دریافت رزروها: '+error.message;return}
+if(!bookings?.length){$('#profileContent').innerHTML='<div class="profile-card"><h2>هنوز رزروی ثبت نکرده‌ای.</h2><a class="btn" href="book.html">ثبت رزرو جدید</a></div>';return}
+let html='<div class="section-head"><div><div class="eyebrow">YOUR BOOKINGS</div><h2>رزروهای <span class="accent">من</span></h2></div><a class="btn" href="book.html">رزرو جدید</a></div>';
+for(const b of bookings){
+ const [{data:payments},{data:codes},{data:photos}]=await Promise.all([
+ fb('booking_payments').select('*').eq('booking_id',b.id).order('created_at',{ascending:false}),
+ fb('booking_codes').select('*').eq('booking_id',b.id).order('created_at',{ascending:false}),
+ fb('galleries').select('*').eq('booking_id',b.id).order('created_at',{ascending:false})
+ ]);
+ const phtml=(payments||[]).map(p=>`<div class="row"><div>${esc(p.payment_type)} · ${fa(p.amount)} تومان <span class="status">${esc(statusLabel(p.status))}</span></div></div>`).join('')||'<p class="muted">هنوز رسیدی ارسال نشده است.</p>';
+ const chtml=(codes||[]).map(c=>`<div class="row"><div><b>کدهای ارسال‌شده:</b> ${esc(c.codes)}</div><small>${new Date(c.created_at).toLocaleDateString('fa-IR')}</small></div>`).join('');
+ let phhtml='';for(const p of (photos||[])){const{data:signed}=await sb.storage.from('fanos-private').createSignedUrl(p.path,3600);if(signed?.signedUrl)phhtml+=`<div class="photo-item"><a href="${esc(signed.signedUrl)}" target="_blank" rel="noopener"><img src="${esc(signed.signedUrl)}" alt="عکس تحویلی"></a><a class="btn s" style="width:100%;margin-top:7px" href="${esc(signed.signedUrl)}" download="${esc(p.filename||'fanos-photo')}">دانلود عکس</a></div>`}
+ html+=`<article class="profile-card"><div class="row"><div><h3>رزرو ${esc(b.loc||'آتلیه')}</h3><span class="muted">${esc(b.date)} · ${esc(b.time)} · ${esc(b.kind)}</span></div><span class="status">${esc(statusLabel(b.status))}</span></div>
+ <p>تعداد عکس: ${fa(b.photo_count)} · مبلغ کل برآوردی: ${fa(b.total_amount)} تومان</p><p>وضعیت بیعانه: <span class="status">${b.deposit_paid?'پرداخت تایید شده':'در انتظار تایید پرداخت'}</span> · وضعیت تحویل: <span class="status">${esc(b.delivery_status||'در انتظار انجام عکاسی')}</span></p>
+ <h3>پرداخت‌ها</h3>${phtml}
+ ${b.delivery_eta?`<div class="muted-box"><b>زمان اعلام‌شده برای تحویل عکس‌ها:</b> ${new Date(b.delivery_eta).toLocaleString('fa-IR')}</div>`:'<p class="muted">زمان تحویل عکس‌ها پس از دریافت کدهای انتخابی شما توسط آتلیه اعلام می‌شود.</p>'}
+ <h3>ارسال کدهای عکس</h3><p class="muted">کدهایی را که عکاس به شما داده، اینجا وارد کنید تا برای آتلیه ارسال شود. بعد از ثبت کدها، زمان تحویل عکس‌ها در همین پروفایل نمایش داده می‌شود.</p>
+ <form data-code="${b.id}"><label>کدهای عکس<textarea name="codes" rows="3" required placeholder="کدها را با فاصله یا ویرگول وارد کنید"></textarea></label><button class="btn">ارسال کدها برای آتلیه</button></form>${chtml}
+ <h3>گالری عکس‌های تحویلی</h3>${phhtml?`<div class="photo-grid">${phhtml}</div>`:'<p class="muted">هنوز عکسی برای دانلود در پروفایل شما قرار نگرفته است.</p>'}
+ </article>`;
+}
+$('#profileContent').innerHTML=html;
+}
+$('#profileContent').addEventListener('submit',async e=>{const f=e.target.closest('form[data-code]');if(!f)return;e.preventDefault();const codes=new FormData(f).get('codes').trim();if(!codes)return;const{error}=await fb('booking_codes').insert({booking_id:f.dataset.code,user_id:user.id,codes});if(error)return toast('ارسال کدها ناموفق بود: '+error.message);f.reset();toast('کدهای عکس برای آتلیه ارسال شد.');render()});
+$('#loginForm').onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));const{data,error}=await sb.auth.signInWithPassword({email:d.email,password:d.password});if(error)return toast(error.message);user=data.user;render()};
+window.addEventListener('DOMContentLoaded',async()=>{if(!(await loadLib()))return toast('اتصال به سرور برقرار نشد');sb=supabase.createClient(SB_URL,SB_KEY);fb=n=>sb.from('fanos_'+n);const{data}=await sb.auth.getSession();user=data.session?.user||null;await render();sb.auth.onAuthStateChange((_,s)=>{user=s?.user||null;render()})});
+</script></body></html>

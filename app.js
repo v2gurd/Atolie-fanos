@@ -9,7 +9,7 @@ const im=i=>i?`style="background-image:url('${esc(i)}')"`:'';
 function toast(t){const m=$('#msg');m.textContent=t;m.style.display='block';setTimeout(()=>m.style.display='none',2600)}
 async function load(c){if(!fb)return;try{if(c==='cfg'){const{data}=await fb('site_config').select('data').eq('id',1).maybeSingle();S.cfg=data?.data||{}}else{const{data}=await fb(c).select('*').order('created_at',{ascending:false});S[c]=(data||[]).map(x=>({...x,desc:x.descr}))}}catch(e){}}
 async function upload(f,dir){const p=dir+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,6)+'.'+(f.name.split('.').pop()||'jpg');const{error}=await sb.storage.from('fanos-media').upload(p,f);if(error)throw error;return sb.storage.from('fanos-media').getPublicUrl(p).data.publicUrl}
-const NAV=[['index.html','خانه'],['portfolio.html','نمونه‌کار'],['book.html','رزرو'],['presets.html','پریست'],['courses.html','دوره‌ها']];
+const NAV=[['index.html','خانه'],['portfolio.html','نمونه‌کار'],['book.html','رزرو'],['presets.html','پریست'],['courses.html','دوره‌ها'],['profile.html','پروفایل']];
 function chrome(){const p=location.pathname.split('/').pop()||'index.html';
 document.body.insertAdjacentHTML('afterbegin',`<nav><a class="lg" href="index.html">آتلیه فانوس</a>${NAV.map(n=>`<a href="${n[0]}" class="${p===n[0]?'on':''}">${n[1]}</a>`).join('')}<button id="who">ورود</button></nav>`);
 document.body.insertAdjacentHTML('beforeend',`<footer id="foot"></footer>
