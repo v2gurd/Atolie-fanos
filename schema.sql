@@ -3,7 +3,8 @@ create table if not exists fanos_site_config(id int primary key, data jsonb not 
 create table if not exists fanos_profiles(id uuid primary key references auth.users on delete cascade, is_admin boolean not null default false);
 create table if not exists fanos_portfolio(id uuid primary key default gen_random_uuid(), title text, cat text, img text, created_at timestamptz default now());
 create table if not exists fanos_presets(id uuid primary key default gen_random_uuid(), title text, price bigint default 0, descr text, img text, created_at timestamptz default now());
-create table if not exists fanos_courses(id uuid primary key default gen_random_uuid(), title text, price bigint default 0, dur text, descr text, created_at timestamptz default now());
+create table if not exists fanos_courses(id uuid primary key default gen_random_uuid(), title text, price bigint default 0, dur text, descr text, img text, created_at timestamptz default now());
+alter table fanos_courses add column if not exists img text;
 create table if not exists fanos_bookings(id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users, name text, phone text, loc text, kind text, date text, time text, note text, status text default 'جدید', created_at timestamptz default now());
 create table if not exists fanos_orders(id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users, kind text, item text, amount bigint, name text, phone text, ref text, rcpt text, file text, status text default 'در انتظار تایید', created_at timestamptz default now());
 
