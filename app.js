@@ -3,7 +3,7 @@ let sb,fb;
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fa=n=>Number(n||0).toLocaleString('fa-IR');
 let me=null,cur=null;
 const S={cfg:{},portfolio:[],presets:[],courses:[],mine:[]};
-const DEF_CFG={tag:'هر قاب، یک خاطره‌ی ماندگار؛ عکاسی، فروش پریست و آموزش عکاسی و ادیت.',about:'Studio Fanos با سال‌ها تجربه در عکاسی پرتره، خانوادگی و تبلیغاتی، همراه شماست تا لحظه‌هایتان را درخشان ثبت کنیم.',phone:'09120000000',card:'6037-0000-0000-0000',cname:'نام صاحب کارت',insta:'@studio.fanos',addr:'آدرس استودیو',locs:'استودیو مرکزی | نورپردازی حرفه‌ای\nباغ و فضای سبز | عکاسی در طبیعت\nلوکیشن دلخواه شما | هماهنگی با استودیو'};
+const DEF_CFG={tag:'هر قاب، یک خاطره‌ی ماندگار؛ عکاسی، فروش پریست و آموزش عکاسی و ادیت.',about:'Studio Fanos با سال‌ها تجربه در عکاسی پرتره، خانوادگی و تبلیغاتی، همراه شماست تا لحظه‌هایتان را درخشان ثبت کنیم.',phone:'',card:'',cname:'',insta:'',addr:'',locs:'استودیو مرکزی | نورپردازی حرفه‌ای\nباغ و فضای سبز | عکاسی در طبیعت\nلوکیشن دلخواه شما | هماهنگی با استودیو'};
 const cfg=()=>Object.assign({},DEF_CFG,S.cfg);
 const im=i=>i?`style="background-image:url('${esc(i)}')"`:'';
 function toast(t){const m=$('#msg');m.textContent=t;m.style.display='block';setTimeout(()=>m.style.display='none',2600)}
